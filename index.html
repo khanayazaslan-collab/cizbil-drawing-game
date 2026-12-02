@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Çiz-Bil v1.0.0</title>
+<!--
+   ____   ___   ____ _  __    _        /\___/\
+  |  _ \ / _ \ / ___| |/ /   / \      ( ò   ó )  BOZKURT
+  | | | | | | | |   | ' /   / _ \      \_vVv_/
+  | |_| | |_| | |___| . \  / ___ \
+  |____/ \___/ \____|_|\_\/_/   \_\    Coded by DOÇKA
+-->
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+button,input{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #30363d;background:#161b22;color:inherit}
+button{cursor:pointer;background:#238636;border:0}button.s{background:#21262d}
+#menu{max-width:540px;margin:30px auto;padding:16px}.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;align-items:center}
+.box{border:1px solid #30363d;border-radius:8px;padding:12px;margin:12px 0}.rm{justify-content:space-between}
+#game{display:none;grid-template-columns:200px 1fr 260px;gap:10px;height:100vh;padding:10px}
+#pl,#chat{background:#161b22;border-radius:8px;padding:10px;overflow:auto}#pl div{padding:5px 0;border-bottom:1px solid #21262d}
+#mid{display:flex;flex-direction:column;gap:8px;min-width:0}#top{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
+#cv{width:100%;background:#fff;border-radius:8px;touch-action:none;cursor:crosshair}
+#tools{display:none;gap:6px;align-items:center;flex-wrap:wrap}.c{width:26px;height:26px;padding:0;border:2px solid #444}
+#chat{display:flex;flex-direction:column}#log{flex:1;overflow:auto}#log div{padding:2px 0;word-break:break-word}
+.ok{color:#3fb950}.sys{color:#8b949e}.big{color:#f2cc60}footer{text-align:center;color:#6e7681;font-size:12px;margin-top:10px}
+</style></head><body>
+<div id="menu">
+  <h2>🎨 Çiz-Bil <small>v1.0.0 demo</small></h2>
+  <div class="row"><input id="nm" placeholder="Takma adın" maxlength="16"></div>
+  <div class="box"><b>Oda Kur</b>
+    <div class="row"><input id="rn" placeholder="Oda adı" maxlength="24"><input id="rp" placeholder="Şifre (boş = şifresiz)"></div>
+    <div class="row"><label><input type="checkbox" id="tr"> Antrenman modu (9 bot)</label><button onclick="mk()">Oda Kur</button></div></div>
+  <div class="box"><div class="row rm"><b>Odalara Katıl</b><button class="s" onclick="ls()">Yenile</button></div><div id="rl">Yükleniyor…</div></div>
+  <footer>Coded by DOÇKA 🐺</footer>
+</div>
+<div id="game">
+  <div id="pl"></div>
+  <div id="mid">
+    <div id="top"><span id="hint">Bekleniyor…</span><span id="time"></span></div>
+    <canvas id="cv"></canvas>
+    <div id="tools"><span id="cols"></span><input type="range" id="sz" min="2" max="24" value="4"><button class="s" onclick="send({t:'clear'});clr()">Temizle</button></div>
+    <div class="row"><button id="st" style="display:none" onclick="send({t:'start'})">▶ Oyunu Başlat</button><button class="s" onclick="location.reload()">Odadan Çık</button><small class="sys">Coded by DOÇKA 🐺</small></div>
+  </div>
+  <div id="chat"><div id="log"></div><input id="msg" placeholder="Tahminini yaz…" maxlength="60" autocomplete="off"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),W=800,H=500,cv=$('#cv'),g=cv.getContext('2d');
+let me,host,drawer,phase='lobby',pen={c:'#000000'},last=null;cv.width=W;cv.height=H;
+let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)}catch(e){ws={}}
+const NOSRV='⚠️ Sunucuya bağlı değil. Baslat.bat (ya da terminalde "npm start") ile sunucuyu çalıştır ve http://localhost:3000 adresini aç. index.html dosyasına çift tıklayarak açma.';
+const send=o=>{if(ws.readyState===1){ws.send(JSON.stringify(o));return true}$('#rl').textContent=NOSRV;alert(NOSRV);return false};
+if(ws.readyState===undefined)$('#rl').textContent=NOSRV;
+const nm=()=>$('#nm').value.trim();
+function clr(){g.fillStyle='#fff';g.fillRect(0,0,W,H)}clr();
+function line(s){g.strokeStyle=s.c;g.lineWidth=s.w;g.lineCap='round';g.beginPath();g.moveTo(s.p[0]*W,s.p[1]*H);g.lineTo(s.p[2]*W,s.p[3]*H);g.stroke()}
+function log(m,c,n){const d=document.createElement('div');d.className=c||'';d.textContent=(n?n+': ':'')+m;$('#log').append(d);$('#log').scrollTop=1e9}
+function ls(){send({t:'list'})}
+function mk(){send({t:'create',name:nm(),room:$('#rn').value,pass:$('#rp').value,train:$('#tr').checked})}
+function jn(id,lock){send({t:'join',name:nm(),id,pass:lock?prompt('Oda şifresi:'):''})}
+ws.onopen=ls;ws.onclose=()=>{$('#rl').textContent=NOSRV;log('Bağlantı koptu. Sayfayı yenile.','sys')};
+ws.onmessage=e=>{const m=JSON.parse(e.data);({
+  rooms(){$('#rl').innerHTML=m.rooms.length?'':'Açık oda yok.';m.rooms.forEach(r=>{const d=document.createElement('div');d.className='row rm';
+    d.innerHTML=`<span>${r.lock?'🔒 ':''}${r.name.replace(/</g,'&lt;')} — ${r.n}/10 ${r.play?'(oyunda)':''}</span>`;const b=document.createElement('button');b.textContent='Katıl';b.onclick=()=>jn(r.id,r.lock);d.append(b);$('#rl').append(d)})},
+  err(){alert(m.m)},
+  joined(){me=m.you;$('#menu').style.display='none';$('#game').style.display='grid';log('Odaya girdin: '+m.room,'sys')},
+  state(){phase=m.phase;host=m.host;drawer=m.drawer;
+    $('#pl').innerHTML='';[...m.players].sort((a,b)=>b.score-a.score).forEach((p,i)=>{const d=document.createElement('div');
+      d.textContent=`${i+1}. ${p.id===drawer?'✏️ ':''}${m.got.includes(p.id)?'✅ ':''}${p.id===host?'👑 ':''}${p.name}${p.id===me?' (sen)':''} — ${p.score}`;$('#pl').append(d)});
+    $('#st').style.display=me===host&&phase==='lobby'?'':'none';
+    $('#tools').style.display=drawer===me&&phase==='draw'?'flex':'none';
+    if(phase==='lobby'){$('#hint').textContent='Bekleniyor…';$('#time').textContent=''}},
+  word(){$('#hint').textContent='Çiz: '+m.w.toUpperCase()},
+  mask(){if(drawer!==me)$('#hint').textContent='_ '.repeat(m.n).trim()},
+  tick(){$('#time').textContent='⏱ '+m.left},
+  end(){$('#hint').textContent='Kelime: '+m.word.toUpperCase();log('Tur bitti. Kelime: '+m.word,'big')},
+  over(){log('🏆 OYUN BİTTİ','big');m.rank.forEach((r,i)=>log((i+1)+'. '+r,'big'))},
+  chat(){log(m.m,m.c,m.n)},
+  d(){line(m)},clear(){clr()},hist(){clr();m.s.forEach(line)}
+}[m.t]||(()=>{}))()};
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+cv.onpointerdown=e=>{if(drawer!==me||phase!=='draw')return;cv.setPointerCapture(e.pointerId);last=pos(e)};
+cv.onpointermove=e=>{if(!last)return;const n=pos(e),s={c:pen.c,w:+$('#sz').value,p:[...last,...n]};line(s);send({t:'d',...s});last=n};
+cv.onpointerup=()=>last=null;
+['#000000','#e03131','#f08c00','#fcc419','#2f9e44','#1971c2','#9c36b5','#8d5524','#ffffff'].forEach(c=>{const b=document.createElement('button');
+  b.className='c';b.style.background=c;b.onclick=()=>pen.c=c;$('#cols').append(b)});
+$('#msg').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){send({t:'chat',m:e.target.value});e.target.value=''}};
+</script></body></html>

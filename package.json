@@ -1,0 +1,7 @@
+{
+  "name": "docka-cizim-oyunu",
+  "version": "1.0.0",
+  "description": "Gartic.io tarzı çizim-tahmin oyunu - 1.0.0 demo",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}
